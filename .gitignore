@@ -1,0 +1,15 @@
+# build outputs
+/build/
+/images/
+/usb-lvm-tool/out/
+/allplay-tesla-src/
+*.img
+*.img.gz
+
+# local / OS
+.DS_Store
+__pycache__/
+*.pyc
+
+# keep the verified base PV image
+!usb-lvm-tool/assets/B_66030_v3.img.gz

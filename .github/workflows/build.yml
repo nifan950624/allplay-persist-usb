@@ -1,0 +1,73 @@
+name: Build persistent AllPlay USB image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            g++ cmake make pkg-config openssl \
+            libssl-dev libbluetooth-dev libdbus-1-dev dbus-daemon libavformat-dev \
+            libexpat1-dev libcurl4-openssl-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev \
+            libva-dev libasound2-dev libopus-dev libcairo2-dev libx11-dev \
+            libxrender-dev libxcomposite-dev libxdamage1 xauth xvfb xdotool \
+            python3 fonts-dejavu-core curl ca-certificates dpkg
+
+      - name: Prepare Qt 4.8.7 Linux headers
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qt4-deb /tmp/qt4-extract /tmp/qt4-include
+          curl -fsSL "https://mirrors.aliyun.com/ubuntu/pool/universe/q/qt4-x11/libqt4-dev_4.8.7%2Bdfsg-7ubuntu1_amd64.deb" -o /tmp/qt4-deb/libqt4-dev.deb
+          dpkg-deb -x /tmp/qt4-deb/libqt4-dev.deb /tmp/qt4-extract
+          cp -a /tmp/qt4-extract/usr/include/qt4/. /tmp/qt4-include/
+          if [ -d /tmp/qt4-extract/usr/include/x86_64-linux-gnu/qt4 ]; then
+            cp -a /tmp/qt4-extract/usr/include/x86_64-linux-gnu/qt4/. /tmp/qt4-include/
+          fi
+          grep QT_VERSION_STR /tmp/qt4-include/QtCore/qglobal.h
+
+      - name: Build allplay-tesla (2026.26.300.12 profile)
+        env:
+          QT4_INCLUDE: /tmp/qt4-include
+        run: bash scripts/build_allplay_30012.sh
+
+      - name: Assemble persistent USB image
+        run: |
+          bash scripts/build-image.sh
+          sha256sum build/allplay_persist_install.img.gz > build/allplay_persist_install.img.gz.sha256
+          sha256sum usb-lvm-tool/out/plaidbox_install.img > build/allplay_persist_install.img.sha256
+          cat build/*.sha256
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: allplay-persist-usb
+          path: |
+            build/allplay_persist_install.img.gz
+            build/*.sha256
+            build/allplay-tesla-deploy.tar.gz
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            build/allplay_persist_install.img.gz \
+            build/allplay_persist_install.img.gz.sha256 \
+            build/allplay-tesla-deploy.tar.gz \
+            --title "allplay-persist-usb ${{ github.ref_name }}" \
+            --notes "Persistent AllPlay-only USB image for Tesla CN 2026.26.300.12 (AMD INFOZ). First insert installs to /opt/games/allplay-tesla; later inserts only migrate state + bind-mount + restart. Built from ${{ github.sha }}."
