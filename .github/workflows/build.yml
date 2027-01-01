@@ -70,4 +70,4 @@ jobs:
             build/allplay_persist_install.img.gz.sha256 \
             build/allplay-tesla-deploy.tar.gz \
             --title "allplay-persist-usb ${{ github.ref_name }}" \
-            --notes "Persistent AllPlay-only USB image for Tesla CN 2026.26.300.12 (AMD INFOZ). First insert installs to /opt/games/allplay-tesla; later inserts only migrate state + bind-mount + restart. Built from ${{ github.sha }}."
+            --notes "Persistent AllPlay-only USB image for Tesla CN 2026.26.300.12 (AMD INFOZ). First insert installs to /opt/games/usr/allplay-tesla; later inserts only migrate state + bind-mount + restart. Built from ${{ github.sha }}."

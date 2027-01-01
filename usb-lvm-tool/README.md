@@ -5,8 +5,8 @@
 改自 [Bruce-Ming/tesla-infoz-usb-lvm-root](https://github.com/Bruce-Ming/tesla-infoz-usb-lvm-root)（MIT）的 U 盘直插 LVM Root 工具。本仓库只保留 **standalone allplay 持久化模式**：
 
 - 不安装 PlaidBox；payload 只有 `allplay-tesla-deploy.tar.gz`；
-- agent 首次/升级把部署包装到 `/opt/games/allplay-tesla`（保留旧 `phone-state`，`.deploy_sha` 校验版本）；
-- 每次插入做「同开机 /tmp 状态迁移（如有）+ `mount --bind /opt/games/allplay-tesla /tmp/allplay-tesla` + `restart_media.sh`」；
+- agent 首次/升级把部署包装到 `/opt/games/usr/allplay-tesla`（保留旧 `phone-state`，`.deploy_sha` 校验版本）；
+- 每次插入做「同开机 /tmp 状态迁移（如有）+ `mount --bind /opt/games/usr/allplay-tesla /tmp/allplay-tesla`（再 `remount,bind,exec`，因 `/opt/games/usr` 带 `noexec`） + `restart_media.sh`」；
 - 状态/日志回写 U 盘（LBA 131328 / 131584），可用 `inspect` 读取。
 
 ## 用法

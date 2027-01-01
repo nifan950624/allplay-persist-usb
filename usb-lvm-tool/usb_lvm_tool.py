@@ -212,29 +212,30 @@ SECT=$(( (PAYLOAD_BYTES + 511) / 512 ))
 dd if="$D" bs=512 skip=$PAYLOAD_LBA count=$SECT 2>/dev/null | head -c "$PAYLOAD_BYTES" > "$T/payload.tar.gz"
 
 rc=99
-P=/opt/games/allplay-tesla
+PD=/opt/games/usr
+P=$PD/allplay-tesla
 B=/tmp/allplay-tesla
 if tar -xzf "$T/payload.tar.gz" -C "$T" >> "$LOG" 2>&1; then
   DEP=$T/allplay-tesla-deploy.tar.gz
   NEW=$(sha256sum "$DEP" 2>/dev/null | cut -d' ' -f1)
   OLD=$(cat "$P/.deploy_sha" 2>/dev/null)
-  if [ ! -x "$P/restart_media.sh" ] || [ "$NEW" != "$OLD" ]; then
+  if [ ! -f "$P/restart_media.sh" ] || [ "$NEW" != "$OLD" ]; then
     echo "allplay: persistent install/upgrade -> $P" >> "$LOG"
-    rm -rf /opt/games/.allplay-tesla.new /opt/games/.allplay-tesla.old
-    mkdir -p /opt/games/.allplay-tesla.new
-    if tar -xzf "$DEP" -C /opt/games/.allplay-tesla.new >> "$LOG" 2>&1; then
+    rm -rf "$PD/.allplay-tesla.new" "$PD/.allplay-tesla.old"
+    mkdir -p "$PD/.allplay-tesla.new"
+    if tar -xzf "$DEP" -C "$PD/.allplay-tesla.new" >> "$LOG" 2>&1; then
       if [ -d "$P" ]; then
-        [ -d "$P/phone-state" ] && cp -a "$P/phone-state" /opt/games/.allplay-tesla.new/allplay-tesla/ 2>/dev/null
-        mv "$P" /opt/games/.allplay-tesla.old
+        [ -d "$P/phone-state" ] && cp -a "$P/phone-state" "$PD/.allplay-tesla.new/allplay-tesla/" 2>/dev/null
+        mv "$P" "$PD/.allplay-tesla.old"
       fi
-      mv /opt/games/.allplay-tesla.new/allplay-tesla "$P"
-      rm -rf /opt/games/.allplay-tesla.old /opt/games/.allplay-tesla.new
+      mv "$PD/.allplay-tesla.new/allplay-tesla" "$P"
+      rm -rf "$PD/.allplay-tesla.old" "$PD/.allplay-tesla.new"
       echo "$NEW" > "$P/.deploy_sha"
     else
       echo "allplay: persistent install failed" >> "$LOG"
     fi
   fi
-  if [ -x "$P/restart_media.sh" ]; then
+  if [ -f "$P/restart_media.sh" ]; then
     if [ -d "$B" ] && ! grep -q " $B " /proc/mounts; then
       [ -d "$B/phone-state" ] && cp -a "$B/phone-state" "$P/" 2>/dev/null
       cp -an "$B/." "$P/" 2>/dev/null
@@ -244,6 +245,8 @@ if tar -xzf "$T/payload.tar.gz" -C "$T" >> "$LOG" 2>&1; then
     if ! grep -q " $B " /proc/mounts; then
       mount --bind "$P" "$B" 2>/dev/null || mount -o bind "$P" "$B" 2>/dev/null
     fi
+    # /opt/games/usr is mounted noexec; bind mount inherits it, so remount the bind with exec.
+    mount -o remount,bind,exec "$B" 2>/dev/null || mount -o remount,exec "$B" 2>/dev/null || true
     chmod 755 "$B/restart_media.sh" "$B/bin/"* "$B/inject/"* 2>/dev/null
     /bin/sh "$B/restart_media.sh" >> "$LOG" 2>&1
     rc=$?
