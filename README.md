@@ -4,7 +4,7 @@ Tesla INFOZ（AMD Ryzen，2026.26.300.12 / CN）的 AllPlay 无线 CarPlay 持�
 
 P 档插入 U 盘 → 提权拿 root → 首次把 allplay-tesla 装到 `/opt/games/usr/allplay-tesla` → bind-mount 到 `/tmp/allplay-tesla` → 启动。之后每次重启再插一次同一张 U 盘即可，只做「迁移状态 + bind-mount + 启动」，配对状态（`phone-state`）留在持久目录，不再重新解压。
 
-> 仅限自有车辆、安全研究/个人使用。需 root 提权，存在车机异常、保修失效风险；镜像未在实车完整验证，风险自负。
+> 仅限自有车辆、安全研究/个人使用。需 root 提权，存在车机异常、保修失效风险，风险自负。镜像已在实车（2026.26.300.12）验证可用：首次安装到 `/opt/games/usr/allplay-tesla`，重启后再插盘可恢复且状态保留。
 
 ## 注意
 

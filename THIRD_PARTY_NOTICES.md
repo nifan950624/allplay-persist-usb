@@ -14,5 +14,5 @@ Notes:
 
 * `B_66030_v3.img.gz` is the exploit/trigger base image from the Bruce-Ming repo; the same
   base is used unmodified except for the agent and payload written by `usb_lvm_tool.py`.
-* Persistence depends on `/opt/games/usr` surviving reboots on the vehicle; this has not been
-  verified on a real car by this repository.
+* Persistence depends on `/opt/games/usr` surviving reboots on the vehicle; verified on a real
+  car (2026.26.300.12) on 2027-01-02.
